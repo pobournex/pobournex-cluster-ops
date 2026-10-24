@@ -23,6 +23,66 @@ GitOps repository for my homelab Kubernetes cluster. [Argo CD](https://argo-cd.r
 2. An Argo CD Application points at that folder on the `main` branch and deploys it to its own namespace.
 3. Changes are made by committing to Git. Argo CD detects the new commit and syncs it to the cluster.
 
+## Installing Argo CD
+
+Argo CD **v3.3.2** runs in the `argocd` namespace, installed from the official non-HA manifests (no Helm). Non-HA is enough for a 3-node homelab; the HA manifests run three replicas of each component.
+
+**1. Install**
+
+```bash
+kubectl create namespace argocd
+kubectl apply -n argocd --server-side \
+  -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml
+```
+
+`--server-side` avoids the "annotation too long" error that the large Argo CD CRDs hit with a client-side apply.
+
+**2. Check that it is running**
+
+```bash
+kubectl -n argocd get pods
+```
+
+| Pod | Role |
+|-----|------|
+| `argocd-server` | Web UI and API |
+| `argocd-repo-server` | Clones this repo and renders the manifests |
+| `argocd-application-controller` | Compares Git with the cluster and syncs |
+| `argocd-applicationset-controller` | Generates Applications from templates |
+| `argocd-dex-server` | SSO connector (not used yet) |
+| `argocd-notifications-controller` | Sync and health notifications |
+| `argocd-redis` | Cache |
+
+**3. Expose the UI**
+
+```bash
+kubectl -n argocd patch svc argocd-server -p '{"spec":{"type":"LoadBalancer"}}'
+kubectl -n argocd get svc argocd-server
+```
+
+The Service is `type: LoadBalancer`, which also opens NodePorts (`80:31805`, `443:32630`). Until MetalLB assigns it an IP, the UI is reachable at `https://<any-node-ip>:32630`. The certificate is Argo CD's self-signed one, so the browser shows a warning.
+
+**4. First login**
+
+```bash
+kubectl -n argocd get secret argocd-initial-admin-secret \
+  -o jsonpath='{.data.password}' | base64 -d; echo
+```
+
+Sign in as `admin` with that password, change it under *User Info → Update password*, then delete the bootstrap Secret:
+
+```bash
+kubectl -n argocd delete secret argocd-initial-admin-secret
+```
+
+**5. Verify the applications**
+
+```bash
+kubectl -n argocd get applications
+```
+
+All four report `Synced` and `Healthy`.
+
 ## Bootstrap (rebuild from scratch)
 
 Rough order to recreate the cluster from an empty set of nodes:
@@ -30,11 +90,7 @@ Rough order to recreate the cluster from an empty set of nodes:
 1. **K3s:** install a server on the control-plane node and join the two workers with the node token. If you use MetalLB, disable K3s's bundled service load balancer (`--disable servicelb`), and `--disable traefik` if you use ingress-nginx instead.
 2. **MetalLB:** install it and create an `IPAddressPool` and `L2Advertisement` for a free range on your LAN.
 3. **ingress-nginx:** install it with its official manifests or Helm chart.
-4. **Argo CD:**
-   ```bash
-   kubectl create namespace argocd
-   kubectl apply -n argocd --server-side -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml
-   ```
+4. **Argo CD:** follow [Installing Argo CD](#installing-argo-cd) above.
 5. **Secrets:** create the Kubernetes Secrets the manifests expect (next section). These are never committed.
 6. **Applications:** create one Argo CD Application per folder under `apps/`. Example for Miniflux:
    ```yaml

@@ -162,6 +162,8 @@ Resource tree for the Miniflux app, including the PostgreSQL PersistentVolumeCla
 
 ![Miniflux resource tree in Argo CD](docs/miniflux-resource-tree.png)
 
-The 3-node K3s cluster and the running Miniflux pods:
+The 3-node K3s cluster and the running Miniflux pods:   
+
+
 
 ![Cluster nodes and Miniflux pods](docs/cluster-nodes-pods.png)

@@ -165,3 +165,18 @@ Resource tree for the Miniflux app, including the PostgreSQL PersistentVolumeCla
 The 3-node K3s cluster and the running Miniflux pods:
 
 ![Cluster nodes and Miniflux pods](docs/cluster-nodes-pods.png)
+
+## Security
+
+Applied per app and managed through Argo CD like everything else in this repo:
+
+- **NetworkPolicies:** default-deny ingress in every app namespace, with explicit allow rules for each app's service port. Miniflux's Postgres only accepts connections from the Miniflux pod.
+- **Pod Security Standards:** `baseline` is enforced on Miniflux and Uptime Kuma. `restricted` is enforced on podinfo, which runs non-root with a RuntimeDefault seccomp profile, no privilege escalation and all capabilities dropped. `restricted` warnings stay on for the other namespaces.
+- **Pinned images:** podinfo is pinned to a version tag rather than `latest`.
+
+### Known gaps
+
+- Stirling-PDF has no NetworkPolicy yet. It is scaled down while the cluster is memory-constrained and will get one when it is restored.
+- Miniflux and Uptime Kuma do not meet `restricted` yet, because their images run as root.
+- Egress is not restricted.
+- Resource limits and probes are not set on all workloads.

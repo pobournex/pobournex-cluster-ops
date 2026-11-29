@@ -1,0 +1,43 @@
+# Deny all ingress in the namespace unless another policy allows it
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-ingress
+  namespace: miniflux
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+---
+# The web app is reached through the MetalLB LoadBalancer on port 8080
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-miniflux-web
+  namespace: miniflux
+spec:
+  podSelector:
+    matchLabels:
+      app: miniflux
+  policyTypes: [Ingress]
+  ingress:
+  - ports:
+    - port: 8080
+---
+# Only the Miniflux app pods may reach the PostgreSQL database
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-miniflux-to-db
+  namespace: miniflux
+spec:
+  podSelector:
+    matchLabels:
+      app: miniflux-db
+  policyTypes: [Ingress]
+  ingress:
+  - from:
+    - podSelector:
+        matchLabels:
+          app: miniflux
+    ports:
+    - port: 5432

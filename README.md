@@ -32,7 +32,7 @@ Argo CD **v3.3.2** runs in the `argocd` namespace, installed from the official n
 ```bash
 kubectl create namespace argocd
 kubectl apply -n argocd --server-side \
-  -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml
+  -f https://raw.githubusercontent.com/argoproj/argo-cd/v3.3.2/manifests/install.yaml
 ```
 
 `--server-side` avoids the "annotation too long" error that the large Argo CD CRDs hit with a client-side apply.

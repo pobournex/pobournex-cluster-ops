@@ -12,11 +12,20 @@ spec:
       labels:
         app: podinfo
     spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
       containers:
       - name: podinfo
-        image: stefanprodan/podinfo
+        image: stefanprodan/podinfo:6.17.0
         ports:
         - containerPort: 9898
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop: ["ALL"]
 ---
 apiVersion: v1
 kind: Service
